@@ -22,10 +22,10 @@ import csv
 subject = 'AB01'
 body_mass_kg = 74.5
 exo_version = 'V3'
-exo_ON = True            # also sets the name's exo condition (ExoOn / ExoOff)
+exo_ON = False           # also sets the name's exo condition (ExoOn / ExoOff)
 terrain = 'LG1p2'
-torque_label = '15Nm'
-scale_factor = 0.15      # 0–1, scales spline peak torque (0 = off, 1 = full profile)
+torque_label = '0Nm'
+scale_factor = 0.0       # 0–1, scales spline peak torque (0 = off, 1 = full profile)
 
 # Motors: "ak80-9" (CubeMars) or "robstride02"
 motor_type = "ak80-9"
@@ -34,7 +34,7 @@ can_id_R = 2
 
 # Output paths
 OUTPUT_DIR = 'data'
-record_data = False       # False = run the trial without saving CSVs
+record_data = True        # False = run the trial without saving CSVs
 
 # Trial timing
 trial_start_sec = 1

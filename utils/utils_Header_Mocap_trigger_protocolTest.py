@@ -58,12 +58,28 @@ class Mocap_trigger:
 
             latencies = []
             self.running = True
+            # Wake up every few seconds while nothing arrives, to say why the
+            # Jetson is still waiting (nothing sent vs. lines without '\n').
+            self.client.settimeout(5.0)
+            bytes_total = 0
 
             while self.running:
-                chunk = self.client.recv(4096).decode('utf-8')
+                try:
+                    chunk = self.client.recv(4096).decode('utf-8')
+                except socket.timeout:
+                    if buffer:
+                        print(f"[WAITING] {bytes_total} bytes received, but no complete line for 5 s: "
+                              f"every message must end in '\\n'. Buffer starts with {buffer[:120]!r}")
+                    elif bytes_total == 0:
+                        print("[WAITING] Connected, but nothing received from the server yet (5 s). "
+                              "The Vicon side has not sent START_LOGGING or any data.")
+                    else:
+                        print("[WAITING] No data from the server for 5 s.")
+                    continue
                 if not chunk:
                     print("[DISCONNECTED] Server closed the connection.")
                     break
+                bytes_total += len(chunk)
 
                 buffer += chunk
                 while '\n' in buffer:
