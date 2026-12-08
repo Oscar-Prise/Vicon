@@ -191,5 +191,4 @@ class HipTorqueProfile:
 if __name__ == "__main__":
     import argparse
     plot_default_spline()
-# cd "c:\CMU\MetaMobility Lab\Personal Code\git_clone\Vicon"
-# python utils_hip_torque.py
+# Plot the profile, from the repo root:  python -m utils.utils_t2_spline

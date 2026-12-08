@@ -5,10 +5,14 @@ transparent while you walk. Press Ctrl+C when you are done; everything
 recorded is then written to a CSV in OUTPUT_DIR.
 
 Run:
-    python collect_imu_encoder.py                 # name defaults to a timestamp
+    python collect_imu_encoder.py                 # IMUs + encoders, name = timestamp
     python collect_imu_encoder.py --name AB01_walk1
-    python collect_imu_encoder.py --imu           # also collect the Muse IMUs (off by default)
-    python collect_imu_encoder.py --imu --no-motors   # IMUs only
+    python collect_imu_encoder.py --no-motors     # IMUs only (no CAN needed)
+    python collect_imu_encoder.py --no-imu        # encoders only
+
+The Muse driver is the live one in ~/Changseob/AMP-Hip/utils/Header_MuseIMU.py;
+the rig settings (IMU / dongle addresses, angle axis and sign, rate) are in
+cfg/muse_imu.yaml.
 
 Startup order (same as AMP-Hip's HipExo):
     1. connect both Muse IMUs over BLE
@@ -18,7 +22,9 @@ Startup order (same as AMP-Hip's HipExo):
 
 Units in the CSV: encoder pos deg, vel deg/s, "cur" = motor current (A, as
 reported by the AK80-9); IMU accel m/s^2, gyro deg/s, thigh_angle deg,
-quaternion (w,x,y,z), imu_age_* s. Values are raw (no left/right sign flips).
+quaternion (w,x,y,z), imu_age_* s. Encoders, accel, gyro and quaternion are raw
+(no left/right sign flips); thigh_angle has muse_axis_sign_r/_l applied (flexion
++ on both sides) and is zeroed at the neutral pose.
 """
 import argparse
 import math
@@ -43,15 +49,26 @@ CAN_ID_L = 3
 CAN_ID_R = 2
 MOTOR_CHANNEL = "can0"
 
-# Muse IMU driver + rig settings (muse_devices, axes, signs) come from AMP-Hip.
-AMP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "AMP-Hip-main")
-MUSE_CONFIG = os.path.join(AMP_DIR, "imu_reference", "cfg", "impedance_rl_hip.yaml")
-MUSE_UTILS = os.path.join(AMP_DIR, "imu_reference", "utils")
+# Muse IMU driver: the maintained copy in Changseob's AMP-Hip repo.
+MUSE_DRIVER = os.path.expanduser("~/Changseob/AMP-Hip/utils/Header_MuseIMU.py")
+MUSE_CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cfg", "muse_imu.yaml")
 # =============================================================================
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+
+
+def load_muse_driver(path):
+    """Import Header_MuseIMU.py from its file, without putting its folder
+    (AMP-Hip's utils/, which has its own utils.py, teleplot.py, ...) on sys.path."""
+    import importlib.util
+    if not os.path.isfile(path):
+        raise FileNotFoundError(f"Muse driver not found: {path}")
+    spec = importlib.util.spec_from_file_location("Header_MuseIMU", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def build_columns(use_imu, use_motors):
@@ -73,11 +90,11 @@ def main():
                         help="output file name (without .csv)")
     parser.add_argument("--hz", type=float, default=FS_HZ, help="logging rate (default %(default)s)")
     parser.add_argument("--config", default=MUSE_CONFIG, help="YAML with muse_devices")
-    # IMU collection is switched off by default for now; pass --imu to re-enable.
-    parser.add_argument("--imu", action="store_true", help="also collect the Muse IMUs (off by default)")
+    parser.add_argument("--muse-driver", default=MUSE_DRIVER, help="path to Header_MuseIMU.py")
+    parser.add_argument("--no-imu", action="store_true", help="do not use the Muse IMUs")
     parser.add_argument("--no-motors", action="store_true", help="do not use the motors")
     args = parser.parse_args()
-    use_imu, use_motors = args.imu, not args.no_motors
+    use_imu, use_motors = not args.no_imu, not args.no_motors
     if not (use_imu or use_motors):
         parser.error("nothing to collect")
 
@@ -96,8 +113,7 @@ def main():
     try:
         # ---- 1. IMUs ----
         if use_imu:
-            sys.path.insert(0, MUSE_UTILS)
-            from Header_MuseIMU import MuseIMUs
+            MuseIMUs = load_muse_driver(args.muse_driver).MuseIMUs
             with open(args.config, "r", encoding="utf-8") as f:
                 cfg = yaml.safe_load(f)
             imus = MuseIMUs(cfg)

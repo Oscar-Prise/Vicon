@@ -1,0 +1,23 @@
+# Muse thigh IMUs for collect_imu_encoder.py. The driver is
+# ~/Changseob/AMP-Hip/utils/Header_MuseIMU.py; every Muse setting not given here
+# takes its default from DEFAULTS at the top of that file.
+# Keep muse_devices in step with ~/Changseob/AMP-Hip/cfg/*.yaml if an IMU or
+# dongle is swapped.
+
+muse_frequency: 100          # 25 | 50 | 100 | 200 Hz (50 halves BLE traffic on a weak link)
+
+# Thigh angle = Euler angle about muse_axis x sign, zeroed at the neutral pose.
+# Gyro and accel are saved raw (body frame, no sign flips).
+muse_axis: "y"
+muse_axis_sign_r: 1.0        # flexion +
+muse_axis_sign_l: -1.0       # flexion +
+
+muse_devices:                # side = thigh the IMU is worn on
+  right:                     # muse_2
+    address: "00:80:E1:27:2A:1A"
+    adapter_mac: "A0:AD:9F:7A:18:48"
+    angle_offset_deg: 0.0
+  left:                      # muse_1
+    address: "00:80:E1:27:24:BB"
+    adapter_mac: "A0:AD:9F:7A:10:42"
+    angle_offset_deg: 0.0

@@ -12,8 +12,8 @@ import time
 import numpy as np
 
 from motors import make_motor_group
-from t2_spline import HipTorqueProfile
-from utils_teleplot import Teleplot
+from utils.utils_t2_spline import HipTorqueProfile
+from utils.utils_teleplot import Teleplot
 
 # =============================================================================
 # Configuration — edit before each test

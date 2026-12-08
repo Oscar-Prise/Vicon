@@ -16,7 +16,7 @@ import time
 import can
 import numpy as np
 
-from utils_teleplot import Teleplot
+from utils.utils_teleplot import Teleplot
 
 # =============================================================================
 # Configuration — edit before each test

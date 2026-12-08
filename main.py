@@ -4,12 +4,12 @@ import numpy as np
 import pandas as pd
 import scipy.signal as sp_signal
 from scipy.signal import butter, filtfilt
-from Header_Mocap_trigger_protocolTest import Mocap_trigger
+from utils.utils_Header_Mocap_trigger_protocolTest import Mocap_trigger
 from motors import make_motor_group
-from utils_gpio import GpioPulse, SyncPulse
-from utils_teleplot import Teleplot
-from t2_spline import HipTorqueProfile
-from gait_phase import GaitPhaseTracker
+from utils.utils_gpio import GpioPulse, SyncPulse
+from utils.utils_teleplot import Teleplot
+from utils.utils_t2_spline import HipTorqueProfile
+from utils.gait_phase import GaitPhaseTracker
 import csv
 
 # =============================================================================
@@ -79,6 +79,14 @@ data_to_save = {
     "mtr_pos_L": [], "mtr_pos_R": [], 
     "mtr_vel_L": [], "mtr_vel_R": [],
     "actual_torque_L": [], "actual_torque_R": [],
+    # Gait phase, 0-1 from heel strike (NaN = no fresh mocap data, 0 Nm sent).
+    # gc_*: value the torque was looked up with (after GaitPhaseTracker);
+    # gc_raw_*: newest packet value from the Vicon PC, uncapped.
+    "gc_L": [], "gc_R": [], "gc_raw_L": [], "gc_raw_R": [],
+    # Newest packet's vicon_timestamp (Vicon PC clock) and its arrival time
+    # (Jetson clock), unix s; one distinct value per packet, so the stream rate
+    # and its jitter can be checked after every trial.
+    "mocap_stamp": [], "mocap_recv": [],
     "gpio_output": []  # GPIO 
 }
 
@@ -100,7 +108,9 @@ def save_data(start_rec_sec=0, trial_time_sec=None):
                   len(data_np["mtr_vel_L"]), len(data_np["mtr_vel_R"]),
                   len(data_np["actual_torque_L"]), len(data_np["actual_torque_R"]),
                   len(data_np["gpio_output"]) if "gpio_output" in data_np else float('inf'),
-                  len(data_np["mtr_cmd_L"]), len(data_np["mtr_cmd_R"]))
+                  len(data_np["mtr_cmd_L"]), len(data_np["mtr_cmd_R"]),
+                  len(data_np["gc_L"]), len(data_np["gc_R"]),
+                  len(data_np["mocap_stamp"]), len(data_np["mocap_recv"]))
 
     print(f'Total data length collected: {min_len}')
     
@@ -120,7 +130,7 @@ def save_data(start_rec_sec=0, trial_time_sec=None):
 
     # Slice data with start offset
     timestamp_sliced = [t - start_rec_sec for t in data_np["timestamp"][start_idx:end_idx]]
-    sliced_data = {k: v[start_idx:end_idx] if k.startswith('mtr') or k.startswith('actual_torque') or k in {'gpio_output', 'perturbation_idx'} else None for k, v in data_np.items()}
+    sliced_data = {k: v[start_idx:end_idx] if k != 'timestamp' else None for k, v in data_np.items()}
     sliced_data['time'] = timestamp_sliced
 
     # Create DataFrames and save to CSV
@@ -136,7 +146,9 @@ def save_data(start_rec_sec=0, trial_time_sec=None):
     print('Dimensions:', df_mtr.shape)
 
     # Save motor command data
-    df_torque = pd.DataFrame({k: sliced_data[k] for k in ['time', 'mtr_cmd_L', 'mtr_cmd_R', 'actual_torque_L', 'actual_torque_R', 'gpio_output']})
+    df_torque = pd.DataFrame({k: sliced_data[k] for k in ['time', 'mtr_cmd_L', 'mtr_cmd_R', 'actual_torque_L', 'actual_torque_R',
+                                                          'gc_L', 'gc_R', 'gc_raw_L', 'gc_raw_R',
+                                                          'mocap_stamp', 'mocap_recv', 'gpio_output']})
     df_torque.to_csv(f'{OUTPUT_DIR}/{trial_name}_output_torque.csv', index=False)
     print(f'Torque data saved to {trial_name}_output_torque.csv')
     print('Dimensions:', df_torque.shape)
@@ -210,6 +222,8 @@ def main():
     tsentList = []
     trecvList = []
     percent_gcL, percent_gcR = 0.0, 0.0
+    raw_gcL, raw_gcR = float('nan'), float('nan')
+    time_sent, time_recv = float('nan'), float('nan')
     gait_tracker_L, gait_tracker_R = GaitPhaseTracker(), GaitPhaseTracker()
     mocap_data_available = False
 
@@ -319,6 +333,13 @@ def main():
 
         data_to_save['mtr_cmd_L'].append(cmdL)
         data_to_save['mtr_cmd_R'].append(cmdR)
+        nan = float('nan')
+        data_to_save['gc_L'].append(percent_gcL if mocap_data_available else nan)
+        data_to_save['gc_R'].append(percent_gcR if mocap_data_available else nan)
+        data_to_save['gc_raw_L'].append(raw_gcL if mocap_data_available else nan)
+        data_to_save['gc_raw_R'].append(raw_gcR if mocap_data_available else nan)
+        data_to_save['mocap_stamp'].append(time_sent if mocap_data_available else nan)
+        data_to_save['mocap_recv'].append(time_recv if mocap_data_available else nan)
         data_to_save['actual_torque_L'].append(current_torque_L)
         data_to_save['actual_torque_R'].append(-current_torque_R)
 
