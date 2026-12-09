@@ -8,8 +8,8 @@ from utils.utils_Header_Mocap_trigger_protocolTest import Mocap_trigger
 from motors import make_motor_group
 from utils.utils_gpio import GpioPulse, SyncPulse
 from utils.utils_teleplot import Teleplot
-from utils.utils_t2_spline import HipTorqueProfile
-from utils.gait_phase import GaitPhaseTracker
+from utils.utils_spline_slade_hip import HipTorqueProfile
+from utils.utils_vicon_package_processing import GaitPhaseTracker
 import csv
 
 # =============================================================================
@@ -152,6 +152,17 @@ def save_data(start_rec_sec=0, trial_time_sec=None):
     df_torque.to_csv(f'{OUTPUT_DIR}/{trial_name}_output_torque.csv', index=False)
     print(f'Torque data saved to {trial_name}_output_torque.csv')
     print('Dimensions:', df_torque.shape)
+
+    # Every mocap packet received (whole connection, not sliced to the trial
+    # window), for counting packet loss: the CSV above only has what the 100 Hz
+    # loop happened to read.
+    if mocap_trigger is not None and mocap_trigger.packet_log:
+        df_pkt = pd.DataFrame(list(mocap_trigger.packet_log),
+                              columns=['vicon_timestamp', 'recv_time', 'percent_gcR', 'percent_gcL',
+                                       'copR', 'copL', 'Frz', 'Flz'])
+        df_pkt.to_csv(f'{OUTPUT_DIR}/{trial_name}_mocap_packets.csv', index=False)
+        print(f'Mocap packets saved to {trial_name}_mocap_packets.csv')
+        print('Dimensions:', df_pkt.shape)
     
 # Signal handler for graceful exit
 def exit_signal_handler(sig, frame):

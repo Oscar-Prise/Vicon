@@ -6,11 +6,15 @@ value to command a constant torque (ramped in after torque_start_sec). Works wit
 one motor on the bus (the other can be unplugged). Ctrl+C stops it and disables
 the motor.
 
-Run:  python util_test_singleMotor.py
+Run:  python motors/motor_utils/test_single_motor.py
 """
+import os
+import sys
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))  # repo root, for motors/ and utils/
+
 import signal
 import subprocess
-import sys
 import time
 
 import can

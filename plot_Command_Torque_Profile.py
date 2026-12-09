@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 from scipy.signal import find_peaks
 
-from utils.utils_t2_spline import DEFAULT_SPLINE_PARAMS, TNSRE_LG_SPLINE_PARAMS, spline_generator
+from utils.utils_spline_slade_hip import DEFAULT_SPLINE_PARAMS, TNSRE_LG_SPLINE_PARAMS, spline_generator
 
 
 BASE_DIR = Path(__file__).resolve().parent

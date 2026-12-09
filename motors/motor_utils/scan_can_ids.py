@@ -3,9 +3,13 @@
 Sends a ZERO-torque MIT frame to each ID in the range and lists every reply seen
 on the bus. Connect ONE motor at a time, motor power on, leg supported.
 
-Run:  python scan_can_ids.py
+Run:  python motors/motor_utils/scan_can_ids.py
 """
 import os
+import sys
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))  # repo root, for motors/ and utils/
+
 import time
 
 import can

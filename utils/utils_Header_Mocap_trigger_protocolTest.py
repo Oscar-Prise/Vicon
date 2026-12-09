@@ -33,6 +33,12 @@ class Mocap_trigger:
         self.latest_vicon_timestamp = None
         self.first_vicon_timestamp = None
 
+        # Every data packet as it arrives, (vicon_timestamp, recv_time,
+        # percent_gcR, percent_gcL, copR, copL, Frz, Flz): the control loop only
+        # samples the newest one every 10 ms, so packet loss can only be counted
+        # here. CoP / force are NaN unless the Vicon PC sends them.
+        self.packet_log = []
+
 
 
     def start_client(self):
@@ -115,6 +121,11 @@ class Mocap_trigger:
                         # self.send_Flz = float(data.get("Flz", 0.00))
                         self.send_percent_gcR = float(data.get("percent_gcR", 0.00))
                         self.send_percent_gcL = float(data.get("percent_gcL", 0.00))
+                        nan = float("nan")
+                        self.packet_log.append((self.send_time, self.recv_time,
+                                                self.send_percent_gcR, self.send_percent_gcL,
+                                                float(data.get("copR", nan)), float(data.get("copL", nan)),
+                                                float(data.get("Frz", nan)), float(data.get("Flz", nan))))
                         # print(self.send_copR)
 
                         with self.lock:

@@ -10,7 +10,7 @@ from Utils_Teleplot import Teleplot
 from Utils import lowpass_filter, fast_roll, cleanup_can, save_data, cartesian_to_percentage, NumpyCompatUnpickler, causal_filter
 from scipy.signal import find_peaks
 from scipy.interpolate import CubicHermiteSpline
-from utils.utils_t2_spline import DEFAULT_SPLINE_PARAMS  # Franks 2021 hip profile, shared with main.py
+from utils.utils_spline_slade_hip import DEFAULT_SPLINE_PARAMS  # Franks 2021 hip profile, shared with main.py
 
 
 class Spline_TBE:

@@ -3,16 +3,20 @@
 Default is ZERO torque, so you can move the leg by hand and watch pos/vel/torque.
 No mocap, GPIO or logging involved. Ctrl+C stops it and disables the motors.
 
-Run:  python test_motor.py
+Run:  python motors/motor_utils/test_motor.py
 """
-import signal
+import os
 import sys
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))  # repo root, for motors/ and utils/
+
+import signal
 import time
 
 import numpy as np
 
 from motors import make_motor_group
-from utils.utils_t2_spline import HipTorqueProfile
+from utils.utils_spline_slade_hip import HipTorqueProfile
 from utils.utils_teleplot import Teleplot
 
 # =============================================================================

@@ -191,4 +191,4 @@ class HipTorqueProfile:
 if __name__ == "__main__":
     import argparse
     plot_default_spline()
-# Plot the profile, from the repo root:  python -m utils.utils_t2_spline
+# Plot the profile, from the repo root:  python -m utils.utils_spline_slade_hip
